@@ -51,7 +51,9 @@ document.querySelector(".copyButton").innerText = browser.i18n.getMessage("copyU
 
 if (parameter.state == "open_faild") {
   document.getElementsByClassName("replacedPageMessage")[0].innerText =
-    browser.i18n.getMessage("replacedPageMessage");
+    [browser.i18n.getMessage("replacedPageMessage"), parameter.error]
+      .filter(Boolean)
+      .join("\n");
 }
 
 function returnReplaceParameter(url) {

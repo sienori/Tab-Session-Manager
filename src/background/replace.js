@@ -81,23 +81,46 @@ export async function replacePage(windowId = browser.windows.WINDOW_ID_CURRENT) 
     const isEnabledLoadReplace = bInfo.name == "Firefox" && bInfo.version >= "57";
     if (isEnabledLoadReplace) updateProperties.loadReplace = true;
 
-    browser.tabs
-      .update(info[0].id, updateProperties)
-      .then(() => {
-        if (parameter.openInReaderMode == "true") {
-          toggleReaderMode(info[0].id);
-        }
-      })
-      .catch(() => {
-        updateProperties.url = returnReplaceURL(
-          "open_faild",
-          parameter.title,
-          parameter.url,
-          parameter.favIconUrl
-        );
-        browser.tabs.update(info[0].id, updateProperties);
-      });
+    redirectTab(info[0], updateProperties, parameter);
   }
+}
+
+const maxRedirectAttempts = 20;
+const redirectRetryDelay = 250;
+
+// The browser can refuse to update a tab for a short time, for example while
+// the user is still holding the mouse button on it. Retry before giving up.
+async function redirectTab(tab, updateProperties, parameter) {
+  let lastError;
+  for (let attempt = 1; attempt <= maxRedirectAttempts; attempt++) {
+    try {
+      await browser.tabs.update(tab.id, updateProperties);
+      if (parameter.openInReaderMode == "true") toggleReaderMode(tab.id);
+      return;
+    } catch (e) {
+      lastError = e;
+      log.warn(logDir, "redirectTab()", attempt, e);
+    }
+    await new Promise(resolve => setTimeout(resolve, redirectRetryDelay));
+
+    // Stop if the tab was closed or has moved to another page in the meantime
+    const current = await browser.tabs.get(tab.id).catch(() => null);
+    if (!current || current.url !== tab.url) return;
+  }
+
+  log.error(logDir, "redirectTab() failed", parameter.url, lastError);
+  const failedUrl = returnReplaceURL(
+    "open_faild",
+    parameter.title,
+    parameter.url,
+    parameter.favIconUrl
+  );
+  await browser.tabs
+    .update(tab.id, {
+      ...updateProperties,
+      url: failedUrl + "&error=" + encodeURIComponent(lastError?.message)
+    })
+    .catch(e => log.error(logDir, "redirectTab() update", e));
 }
 
 function toggleReaderMode(id) {
