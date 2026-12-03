@@ -25,18 +25,21 @@ export async function openSession(session, property = "openInNewWindow") {
       const firstTab = session.windows[win][Object.keys(session.windows[win])[0]];
       createData.incognito = firstTab.incognito;
 
+      let info;
       const isSetPosition =
         getSettings("isRestoreWindowPosition") && session.windowsInfo != undefined;
 
       if (isSetPosition) {
-        const info = session.windowsInfo[win];
+        info = session.windowsInfo[win];
         switch (info.state) {
           case "minimized":
             createData.state = info.state;
             break;
           case "normal":
-            createData.height = info.height;
-            createData.width = info.width;
+            // Do not pass bounds to create(). On Linux, create() may interpret
+            // width/height as content size and apply them after the outer bounds
+            // set below, causing the window to grow on every restore.
+            break;
           case "maximized": //最大化前のサイズを維持するためheightとwidthを含めない
             createData.left = info.left;
             createData.top = info.top;
@@ -44,6 +47,7 @@ export async function openSession(session, property = "openInNewWindow") {
         }
       }
       let currentWindow;
+      let isFallback = false;
       // 開いたウィンドウがトラッキングセッションに追加されるのを防ぐ
       await setLastFocusedWindowId(browser.windows.WINDOW_ID_NONE);
       try {
@@ -54,6 +58,7 @@ export async function openSession(session, property = "openInNewWindow") {
          * @see https://github.com/sienori/Tab-Session-Manager/issues/1057
          * try to open a window in "safe" mode
          */
+        isFallback = true;
         currentWindow = await browser.windows.create({
           ...createData,
           width: 800,
@@ -63,7 +68,18 @@ export async function openSession(session, property = "openInNewWindow") {
         });
       }
 
-      if (isSetPosition && session.windowsInfo[win].state == "maximized") {
+      /**
+       * windows.create() interprets width/height as the content size on Linux,
+       * while windows.get() returns the outer size including the window manager frame.
+       * Apply the saved bounds with windows.update(), which uses outer sizes, so
+       * repeated restores do not make the window grow by the frame size.
+       * @see https://issues.chromium.org/issues/40300745
+       */
+      if (isSetPosition && !isFallback && info.state == "normal") {
+        await applyWindowBounds(currentWindow.id, info);
+      }
+
+      if (isSetPosition && info.state == "maximized") {
         browser.windows.update(currentWindow.id, { state: "maximized" });
       }
 
@@ -95,6 +111,51 @@ export async function openSession(session, property = "openInNewWindow") {
     }
   }
 }
+
+let windowBoundsUpdateQueue = Promise.resolve();
+
+const updateWindowBounds = (windowId, bounds) => {
+  const update = windowBoundsUpdateQueue.then(async () => {
+    await browser.windows.update(windowId, bounds).catch(e => {
+      log.warn(logDir, "updateWindowBounds()", e);
+    });
+  });
+  windowBoundsUpdateQueue = update.catch(() => {});
+  return update;
+};
+
+const applyWindowBounds = async (windowId, info) => {
+  if (
+    info.left == undefined ||
+    info.top == undefined ||
+    info.width == undefined ||
+    info.height == undefined
+  ) {
+    return;
+  }
+
+  const bounds = {
+    left: info.left,
+    top: info.top,
+    width: info.width,
+    height: info.height
+  };
+  await updateWindowBounds(windowId, bounds);
+
+  // Firefox may apply the window's initial geometry slightly after update() resolves.
+  // Verify once the window has settled and re-apply only if it is still wrong.
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const currentWindow = await browser.windows.get(windowId).catch(() => null);
+  if (currentWindow == undefined || currentWindow.state != "normal") return;
+  if (
+    currentWindow.left != info.left ||
+    currentWindow.top != info.top ||
+    currentWindow.width != info.width ||
+    currentWindow.height != info.height
+  ) {
+    await updateWindowBounds(windowId, bounds);
+  }
+};
 
 const isEnabledOpenerTabId =
   (browserInfo().name == "Firefox" && browserInfo().version >= 57) ||
