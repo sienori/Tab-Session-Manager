@@ -428,6 +428,9 @@
   "ifSavePrivateWindowLabel": {
     "message": "Save private window"
   },
+  "closeTabsAfterSavingLabel": {
+    "message": "Close tabs after saving"
+  },
   "ignoreUrlListLabel": {
     "message": "URL list to ignore when saving session"
   },
@@ -484,6 +487,9 @@
   },
   "ifSavePrivateWindowCaptionLabel": {
     "message": "If unchecked, ignores the private window when saving the session."
+  },
+  "closeTabsAfterSavingCaptionLabel": {
+    "message": "When you save a session manually, closes the saved tabs like OneTab. Pinned tabs stay open."
   },
   "ifSupportTstLabel": {
     "message": "Supports Tree Style Tab"

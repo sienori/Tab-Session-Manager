@@ -18,7 +18,23 @@ export async function saveCurrentSession(name, tag, property) {
   const session = await loadCurrentSession(name, tag, property).catch(() => {
     return Promise.reject();
   });
-  return await saveSession(session);
+  const savedSession = await saveSession(session);
+  if (getSettings("closeTabsAfterSaving")) await closeSavedTabs(savedSession);
+  return savedSession;
+}
+
+// Like OneTab: close the tabs that were just saved. Pinned tabs stay open.
+async function closeSavedTabs(session) {
+  const tabs = Object.values(session.windows).flatMap(win => Object.values(win));
+  const tabIds = tabs.filter(tab => !tab.pinned).map(tab => tab.id);
+  if (tabIds.length === 0) return;
+
+  // Keep the focused window (and the browser) open if all of its tabs are about to close.
+  const focusedWindow = await browser.windows.getLastFocused({ populate: true });
+  const closesWholeWindow = focusedWindow.tabs.every(tab => tabIds.includes(tab.id));
+  if (closesWholeWindow) await browser.tabs.create({ windowId: focusedWindow.id });
+
+  await browser.tabs.remove(tabIds).catch(e => log.error(logDir, "closeSavedTabs()", e));
 }
 
 export async function loadCurrentSession(name, tag, property) {

@@ -77,6 +77,13 @@ export default [
         default: false
       },
       {
+        id: "closeTabsAfterSaving",
+        title: "closeTabsAfterSavingLabel",
+        captions: ["closeTabsAfterSavingCaptionLabel"],
+        type: "checkbox",
+        default: false
+      },
+      {
         id: "ignoreUrlList",
         title: "ignoreUrlListLabel",
         captions: ["ignoreUrlListCaptionLabel"],
