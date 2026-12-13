@@ -77,6 +77,9 @@
   "open": {
     "message": "Open"
   },
+  "focus": {
+    "message": "Focus"
+  },
   "remove": {
     "message": "Delete"
   },
@@ -190,6 +193,12 @@
   },
   "addToCurrentWindowCaptionLabel": {
     "message": "Add tabs to the current window. If the session contains multiple windows, open it in the new window."
+  },
+  "focusOrOpenInNewWindowLabel": {
+    "message": "Focus if already open, otherwise open in new window"
+  },
+  "focusOrOpenInNewWindowCaptionLabel": {
+    "message": "If a window of the tracking session is already open, focus it instead of opening a copy. Otherwise, open the session in the new window."
   },
   "EditSessionLabel": {
     "message": "Edit a session"

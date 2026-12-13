@@ -194,6 +194,23 @@ export const updateTrackingStatus = async () => {
     .catch(() => {});
 };
 
+// If the session's window is being tracked and is already open, return its window ID
+export const getOpenedTrackingWindowId = async (sessionId, windowId) => {
+  const { trackingWindows } = await getTrackingInfo();
+  const trackingWindow = trackingWindows.find(
+    x =>
+      x.sessionId == sessionId && (x.originalWindowId == windowId || x.openedWindowId == windowId)
+  );
+  if (!trackingWindow) return null;
+
+  try {
+    await browser.windows.get(trackingWindow.openedWindowId);
+    return trackingWindow.openedWindowId;
+  } catch (e) {
+    return null;
+  }
+};
+
 export const isTrackingSession = tags => {
   return tags.includes("_tracking");
 };

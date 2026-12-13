@@ -4,7 +4,12 @@ import log from "loglevel";
 import { getSettings } from "src/settings/settings";
 import { returnReplaceURL, replacePage } from "./replace.js";
 import { updateTabGroups, isEnabledTabGroups } from "../common/tabGroups";
-import { isTrackingSession, setLastFocusedWindowId, startTracking } from "./track.js";
+import {
+  isTrackingSession,
+  setLastFocusedWindowId,
+  startTracking,
+  getOpenedTrackingWindowId
+} from "./track.js";
 
 const logDir = "background/open";
 
@@ -12,7 +17,21 @@ export async function openSession(session, property = "openInNewWindow") {
   log.log(logDir, "openSession()", session, property);
   let isFirstWindowFlag = true;
   tabList = {};
+  const shouldFocusOpenedWindow =
+    property == "focusOrOpenInNewWindow" && isTrackingSession(session.tag);
+  if (property == "focusOrOpenInNewWindow") property = "openInNewWindow";
+
   for (let win in session.windows) {
+    // Focus tracking windows that are already open instead of opening a copy
+    if (shouldFocusOpenedWindow) {
+      const openedWindowId = await getOpenedTrackingWindowId(session.id, win);
+      if (openedWindowId != null) {
+        log.log(logDir, "openSession() focus opened tracking window", openedWindowId);
+        await browser.windows.update(openedWindowId, { focused: true });
+        continue;
+      }
+    }
+
     const openInCurrentWindow = async () => {
       log.log(logDir, "openSession() openInCurrentWindow()");
       const currentWindow = await removeNowOpenTabs();
