@@ -39,6 +39,10 @@ export const sendOpenMessage = async (id, property, windowId = null) => {
   });
 };
 
+// Whether the open button will focus an already open tracking window
+export const isOpenButtonFocusing = isTracking =>
+  isTracking && getSettings("openButtonBehavior") == "focusOrOpenInNewWindow";
+
 export const sendSessionRemoveMessage = async id => {
   log.info(logDir, "sendSessionRemoveMessage()", id);
   return await browser.runtime.sendMessage({

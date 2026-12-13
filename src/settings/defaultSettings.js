@@ -344,6 +344,13 @@ export default [
             captions: ["addToCurrentWindowCaptionLabel"],
             type: "radio",
             value: "addToCurrentWindow"
+          },
+          {
+            id: "openButtonBehavior",
+            title: "focusOrOpenInNewWindowLabel",
+            captions: ["focusOrOpenInNewWindowCaptionLabel"],
+            type: "radio",
+            value: "focusOrOpenInNewWindow"
           }
         ]
       },

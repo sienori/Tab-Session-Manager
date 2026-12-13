@@ -2,13 +2,14 @@ import React, { Component } from "react";
 import browser from "webextension-polyfill";
 import Highlighter from "react-highlight-words";
 import { getSettings } from "src/settings/settings";
-import { sendOpenMessage } from "../actions/controlSessions";
+import { sendOpenMessage, isOpenButtonFocusing } from "../actions/controlSessions";
 import { generateTagLabel, generateTagIcon } from "../actions/generateTagLabel";
 import generateWindowsInfo from "../actions/generateWindowsInfo";
 import SessionMenuItems from "./SessionMenuItems";
 import OpenMenuItems from "./OpenMenuItems";
 import moment from "moment";
 import NewWindowIcon from "../icons/newWindow.svg";
+import FocusWindowIcon from "../icons/focusWindow.svg";
 import DeleteIcon from "../icons/delete.svg";
 import "../styles/SessionItem.scss";
 
@@ -52,6 +53,7 @@ export default class Session extends Component {
   render() {
     const { session, isSelected, isTracking, order, searchWords,
       handleSessionSelect } = this.props;
+    const isFocusing = isOpenButtonFocusing(isTracking);
 
     return (
       <div className={`sessionItem ${isSelected ? "isSelected" : ""} ${isTracking ? "isTracking" : ""}`}
@@ -92,9 +94,9 @@ export default class Session extends Component {
               className="open"
               onClick={this.handleOpenClick}
               onContextMenu={this.handleOpenRightClick}
-              title={browser.i18n.getMessage("open")}
+              title={browser.i18n.getMessage(isFocusing ? "focus" : "open")}
             >
-              <NewWindowIcon />
+              {isFocusing ? <FocusWindowIcon /> : <NewWindowIcon />}
             </button>
             <button
               className="remove"

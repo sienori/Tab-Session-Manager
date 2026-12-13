@@ -3,7 +3,7 @@ import ReactDOM from "react-dom";
 import browser from "webextension-polyfill";
 import moment from "moment";
 import { getSettings } from "src/settings/settings";
-import { sendOpenMessage } from "../actions/controlSessions";
+import { sendOpenMessage, isOpenButtonFocusing } from "../actions/controlSessions";
 import generateWindowsInfo from "../actions/generateWindowsInfo";
 import NameContainer from "./NameContainer";
 import TagsContainer from "./TagsContainer";
@@ -12,13 +12,16 @@ import SessionMenuItems from "./SessionMenuItems";
 import OpenMenuItems from "./OpenMenuItems";
 import MenuIcon from "../icons/menu.svg";
 import NewWindowIcon from "../icons/newWindow.svg";
+import FocusWindowIcon from "../icons/focusWindow.svg";
 import DeleteIcon from "../icons/delete.svg";
 import "../styles/SessionDetailsArea.scss";
 
-const getOpenButtonTitle = () => {
+const getOpenButtonTitle = isFocusing => {
+  if (isFocusing) return browser.i18n.getMessage("focus");
   const defaultBehavior = getSettings("openButtonBehavior");
   switch (defaultBehavior) {
     case "openInNewWindow":
+    case "focusOrOpenInNewWindow":
       return browser.i18n.getMessage("openInNewWindowLabel");
     case "openInCurrentWindow":
       return browser.i18n.getMessage("openInCurrentWindowLabel");
@@ -85,6 +88,8 @@ export default class SessionDetailsArea extends Component {
       openMenu
     } = this.props;
 
+    const isFocusing = isOpenButtonFocusing(isTracking);
+
     if (!session.id)
       return (
         <div id="sessionDetailArea">
@@ -134,10 +139,10 @@ export default class SessionDetailsArea extends Component {
                 className="open"
                 onClick={this.handleOpenClick}
                 onContextMenu={this.handleOpenRightClick}
-                title={getOpenButtonTitle()}
+                title={getOpenButtonTitle(isFocusing)}
               >
-                <NewWindowIcon />
-                <span>{browser.i18n.getMessage("open")}</span>
+                {isFocusing ? <FocusWindowIcon /> : <NewWindowIcon />}
+                <span>{browser.i18n.getMessage(isFocusing ? "focus" : "open")}</span>
               </button>
               <button className="remove" onClick={this.handleRemoveClick}>
                 <DeleteIcon />
